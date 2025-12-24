@@ -266,9 +266,16 @@ class KakakuUrlScraper:
             data['product_name'] = title.get_text(strip=True)
         
         # メーカー・シリーズ
-        maker_link = soup.find('a', href=lambda x: x and '/keitai/smartphone/?pdf_ma=' in x)
-        if maker_link:
-            data['maker'] = maker_link.get_text(strip=True)
+        # メーカー（カテゴリ問わず pdf_ma= を含むリンク、itemprop、スペック表の項目を順に確認）
+        maker_link = soup.find('a', href=lambda x: x and 'pdf_ma=' in x)
+        maker_text = maker_link.get_text(strip=True) if maker_link else ''
+        
+        if not maker_text:
+            brand_node = soup.find(attrs={'itemprop': 'brand'})
+            if brand_node:
+                maker_text = brand_node.get_text(strip=True)
+        
+        data['maker'] = maker_text
         
         series_link = soup.find('a', href=lambda x: x and '/keitai/smartphone/?pdf_se=' in x)
         if series_link:
@@ -319,6 +326,9 @@ class KakakuUrlScraper:
         release_date_raw = all_specs.get('基本仕様.基本仕様', all_specs.get('発売日', ''))
         data['release_date_raw'] = release_date_raw
         data['release_date'] = self.parse_release_date(release_date_raw)
+        
+        if not data.get('maker'):
+            data['maker'] = all_specs.get('メーカー', all_specs.get('メーカー名', ''))
         
         # OS
         data['os'] = all_specs.get('基本仕様.OS種類', 
