@@ -1,0 +1,64 @@
+[
+  {
+    "index": 0,
+    "url": "https://everymac.com//systems/apple/iphone/specs/apple-iphone-specs.html",
+    "status": "success",
+    "scraped_at": "2025-12-17T16:00:00",
+    "model_name": "iPhone (Original/1st Gen/EDGE) 4, 8, 16 GB",
+    "device_type": "iPhone",
+    "introduction_date": "January 9, 2007",
+    "discontinued_date": "July 11, 2008",
+    "processor_speed": "412 MHz",
+    "ram": "128 MB",
+    "storage": "",
+    "display": "3.5\" Color",
+    "battery_life": "8 Hours",
+    "dimensions": "4.5 x 2.4 x 0.46",
+    "weight": "4.8 oz",
+    "model_number": "A1203 (EMC N/A)",
+    "order_number": "MA712LL/A",
+    "os": "iPhone OS 1.0 (1A543a)",
+    "total_specs": 44,
+    "image_paths": {
+      "main": "images/apple_0000_main.jpg"
+    },
+    "specs": {
+      "Introduction Date": "January 9, 2007*",
+      "Processor Speed": "412 MHz",
+      "Onboard RAM": "128 MB*",
+      "Built-in Display": "3.5\" Color",
+      "Standard Wireless": "802.11b/g*",
+      "Cell Network": "Quad-Band*",
+      "Battery Type": "Lithium Ion",
+      "Battery Life (Voice)": "8 Hours",
+      "Apple Order No": "MA712LL/A*",
+      "Apple Model No": "A1203 (EMC N/A)",
+      "Pre-Installed OS": "iPhone OS 1.0 (1A543a)*",
+      "Dimensions": "4.5 x 2.4 x 0.46"
+    }
+  },
+  {
+    "index": 1,
+    "url": "https://everymac.com//systems/apple/ipad/specs/apple-ipad-original-1st-gen-specs.html",
+    "status": "success",
+    "scraped_at": "2025-12-17T16:00:05",
+    "model_name": "iPad Wi-Fi (Original/1st Gen) 16, 32, 64 GB",
+    "device_type": "iPad",
+    "introduction_date": "January 27, 2010",
+    "discontinued_date": "March 2, 2011",
+    "processor_speed": "1.0 GHz",
+    "ram": "256 MB",
+    "storage": "",
+    "display": "9.7\" Color",
+    "battery_life": "10 Hours",
+    "dimensions": "9.56 x 7.47 x 0.5",
+    "weight": "1.5 lbs",
+    "model_number": "A1219 (EMC 2311)",
+    "order_number": "MB292LL/A",
+    "os": "iOS 3.2",
+    "total_specs": 44,
+    "image_paths": {
+      "main": "images/apple_0001_main.jpg"
+    }
+  }
+]
