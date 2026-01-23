@@ -18,6 +18,7 @@ TARGET_URLS = [
     "https://kakaku.com/item/K0001600441/spec/#tab",
     "https://kakaku.com/item/K0001637404/spec/#tab",
     "https://kakaku.com/item/J0000013889/spec/#tab",
+    "https://kakaku.com/item/K0001578758/spec/#tab",
 ]
 
 # オプション設定
@@ -110,7 +111,7 @@ class KakakuUrlScraper:
         
         return '不明'
     
-    def download_image(self, image_url, model_number, image_type='main'):
+    def download_image(self, image_url, kakakucom_id, image_type='main'):
         """画像をダウンロード"""
         if not image_url or not self.download_images:
             return None
@@ -125,7 +126,7 @@ class KakakuUrlScraper:
             if not ext:
                 ext = '.jpg'
             
-            filename = f"{model_number}_{image_type}{ext}"
+            filename = f"{kakakucom_id}_{image_type}{ext}"
             filepath = self.image_dir / filename
             
             if filepath.exists():
@@ -144,7 +145,7 @@ class KakakuUrlScraper:
             print(f"  ⚠ 画像ダウンロード失敗: {str(e)}")
             return None
     
-    def _download_product_images(self, soup, model_number):
+    def _download_product_images(self, soup, kakakucom_id):
         """製品画像をダウンロード（メイン1枚のみ）"""
         image_paths = {}
         
@@ -169,7 +170,7 @@ class KakakuUrlScraper:
         if main_img:
             img_url = main_img.get('src') or main_img.get('data-src')
             if img_url:
-                path = self.download_image(img_url, model_number, 'main')
+                path = self.download_image(img_url, kakakucom_id, 'main')
                 if path:
                     image_paths['main'] = path
         
@@ -177,11 +178,11 @@ class KakakuUrlScraper:
     
     def scrape_url(self, url, retry=3):
         """指定URLをスクレイピング"""
-        model_number = self.extract_item_id(url)
+        kakakucom_id = self.extract_item_id(url)
         
-        if not model_number:
+        if not kakakucom_id:
             return {
-                'model_number': None,
+                'kakakucom_id': None,
                 'variant_index': 0,
                 'variant_name': '',
                 'carrier': '',
@@ -197,7 +198,7 @@ class KakakuUrlScraper:
                 
                 if response.status_code == 404:
                     return {
-                        'model_number': model_number,
+                        'kakakucom_id': kakakucom_id,
                         'variant_index': 0,
                         'variant_name': '',
                         'carrier': '',
@@ -208,23 +209,23 @@ class KakakuUrlScraper:
                 response.raise_for_status()
                 
                 soup = BeautifulSoup(response.text, 'html.parser')
-                data = self._extract_specs(soup, model_number, url)
+                data = self._extract_specs(soup, kakakucom_id, url)
                 
                 # 画像をダウンロード
                 if self.download_images:
-                    image_paths = self._download_product_images(soup, model_number)
+                    image_paths = self._download_product_images(soup, kakakucom_id)
                     data['image_paths'] = image_paths
                 
-                print(f"✓ {model_number}: {data.get('product_name', 'N/A')[:50]} - {len(data.get('all_specs', {}))} specs")
+                print(f"✓ {kakakucom_id}: {data.get('product_name', 'N/A')[:50]} - {len(data.get('all_specs', {}))} specs")
                 return data
                 
             except requests.exceptions.Timeout:
-                print(f"⚠ {model_number}: Timeout (attempt {attempt + 1}/{retry})")
+                print(f"⚠ {kakakucom_id}: Timeout (attempt {attempt + 1}/{retry})")
                 if attempt < retry - 1:
                     time.sleep(2)
                     continue
                 return {
-                    'model_number': model_number,
+                    'kakakucom_id': kakakucom_id,
                     'variant_index': 0,
                     'variant_name': '',
                     'carrier': '',
@@ -232,9 +233,9 @@ class KakakuUrlScraper:
                     'status': 'timeout'
                 }
             except Exception as e:
-                print(f"✗ {model_number}: {str(e)}")
+                print(f"✗ {kakakucom_id}: {str(e)}")
                 return {
-                    'model_number': model_number,
+                    'kakakucom_id': kakakucom_id,
                     'variant_index': 0,
                     'variant_name': '',
                     'carrier': '',
@@ -243,10 +244,10 @@ class KakakuUrlScraper:
                     'error': str(e)
                 }
     
-    def _extract_specs(self, soup, model_number, url):
+    def _extract_specs(self, soup, kakakucom_id, url):
         """スペックデータを抽出（複数テーブル形式対応）"""
         data = {
-            'model_number': model_number,
+            'kakakucom_id': kakakucom_id,
             'variant_index': 0,
             'variant_name': '',
             'carrier': '',
@@ -323,7 +324,7 @@ class KakakuUrlScraper:
         data['total_specs'] = len(all_specs)
         
         # 主要スペック（複数のキー名に対応）
-        release_date_raw = all_specs.get('基本仕様.基本仕様', all_specs.get('発売日', ''))
+        release_date_raw = all_specs.get('基本仕様.発売日', all_specs.get('発売日', ''))
         data['release_date_raw'] = release_date_raw
         data['release_date'] = self.parse_release_date(release_date_raw)
         
@@ -345,7 +346,7 @@ class KakakuUrlScraper:
                                        all_specs.get('バッテリー性能', '')))
         
         # ディスプレイ
-        data['display_size'] = all_specs.get('画面性能.画面性能', 
+        data['display_size'] = all_specs.get('画面性能.画面サイズ', 
                                             all_specs.get('画面サイズ', ''))
         
         # カメラ
@@ -472,11 +473,29 @@ class KakakuUrlScraper:
         output_path = self.output_dir / filename
         
         fieldnames = [
-            'model_number', 'variant_index', 'variant_name', 'carrier',
-            'product_name', 'maker', 'series',
-            'release_date', 'release_date_raw', 'os', 'cpu', 'battery',
-            'display_size', 'camera_rear', 'weight', 'main_image',
-            'total_specs', 'url', 'status', 'scraped_at'
+            'kakakucom_id',
+            'variant_name',
+            'url',
+            'scraped_at',
+            'product_name',
+            'maker',
+            'series',
+            'carrier',
+            'basic_specs',  # JSON文字列
+            '発売日',
+            '画面サイズ',
+            '重量',
+            'OS種類?',
+            '内蔵メモリ(ROM)?',
+            '充電器・充電ケーブル',
+            '外部メモリタイプ',
+            '画面解像度',
+            'release_date',
+            'os',
+            'camera_rear',
+            'main_image',
+            'total_specs',
+            'status'
         ]
         
         with open(output_path, 'w', encoding='utf-8-sig', newline='') as f:
@@ -484,10 +503,35 @@ class KakakuUrlScraper:
             writer.writeheader()
             
             for result in self.results:
-                row = result.copy()
-                # 画像パスを追加
-                if result.get('image_paths'):
-                    row['main_image'] = result['image_paths'].get('main', '')
+                all_specs = result.get('all_specs', {})
+                basic_specs = result.get('basic_specs', {})
+                
+                row = {
+                    'kakakucom_id': result.get('kakakucom_id'),
+                    'variant_name': result.get('variant_name'),
+                    'url': result.get('url'),
+                    'scraped_at': result.get('scraped_at'),
+                    'product_name': result.get('product_name'),
+                    'maker': result.get('maker'),
+                    'series': result.get('series'),
+                    'carrier': result.get('carrier'),
+                    'basic_specs': json.dumps(basic_specs, ensure_ascii=False),
+                    '発売日': basic_specs.get('発売日') or all_specs.get('基本仕様.発売日') or all_specs.get('発売日', ''),
+                    '画面サイズ': basic_specs.get('画面サイズ') or all_specs.get('画面性能.画面サイズ') or all_specs.get('画面サイズ', ''),
+                    '重量': basic_specs.get('重量') or all_specs.get('サイズ・質量.重量') or all_specs.get('重量', ''),
+                    'OS種類?': basic_specs.get('OS種類') or all_specs.get('基本仕様.OS種類') or all_specs.get('OS種類', ''),
+                    '内蔵メモリ(ROM)?': basic_specs.get('内蔵メモリ(ROM)') or all_specs.get('基本仕様.内蔵メモリ(ROM)') or all_specs.get('内蔵メモリ(ROM)', ''),
+                    '充電器・充電ケーブル': basic_specs.get('充電器・充電ケーブル') or all_specs.get('基本仕様.充電器・充電ケーブル') or all_specs.get('充電器・充電ケーブル', ''),
+                    '外部メモリタイプ': basic_specs.get('外部メモリタイプ') or all_specs.get('基本仕様.外部メモリタイプ') or all_specs.get('外部メモリタイプ', ''),
+                    '画面解像度': basic_specs.get('画面解像度') or all_specs.get('画面性能.画面解像度') or all_specs.get('画面解像度', ''),
+                    'release_date': result.get('release_date'),
+                    'os': result.get('os'),
+                    'camera_rear': result.get('camera_rear'),
+                    'main_image': (result.get('image_paths') or {}).get('main', ''),
+                    'total_specs': result.get('total_specs'),
+                    'status': result.get('status'),
+                }
+                
                 writer.writerow(row)
         
         print(f"✓ CSV保存完了: {output_path}")
@@ -509,7 +553,7 @@ class KakakuUrlScraper:
         
         # フィールド定義
         base_fields = [
-            'model_number',
+            'kakakucom_id',
             'variant_index',
             'variant_name',
             'carrier',
@@ -531,7 +575,7 @@ class KakakuUrlScraper:
             
             for result in self.results:
                 row = {
-                    'model_number': result.get('model_number'),
+                    'kakakucom_id': result.get('kakakucom_id'),
                     'variant_index': result.get('variant_index'),
                     'variant_name': result.get('variant_name'),
                     'carrier': result.get('carrier'),
@@ -559,7 +603,7 @@ class KakakuUrlScraper:
         success = sum(1 for r in self.results if r.get('status') == 'success')
         not_found = sum(1 for r in self.results if r.get('status') == 'not_found')
         error = sum(1 for r in self.results if r.get('status') in ['error', 'timeout'])
-        unique_models = len(set(r.get('model_number') for r in self.results if r.get('model_number')))
+        unique_models = len(set(r.get('kakakucom_id') for r in self.results if r.get('kakakucom_id')))
         
         images_downloaded = sum(
             len(r.get('image_paths', {})) 
